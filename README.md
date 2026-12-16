@@ -41,12 +41,17 @@ candidate ran to 141 characters and was cut for breaking the gate.
 
 ## How it runs
 
-`main.py` writes the line to `/output/entry.txt`. Before writing, it checks
+`main.py` writes the line to `$MAKEFUN_OUTPUT_DIR/entry.txt` when that
+variable is set, else `/output/entry.txt`. Before writing, it checks
 the entry contract — a single non-blank line of 1 to 140 characters — and
 fails loudly rather than emitting an invalid entry. The write itself is
 atomic: the payload goes to a temporary file in the output directory, is
 flushed to disk, and is renamed into place, so a reader never sees a
-half-written entry. The output is deterministic: every run produces the same
+half-written entry. Because the grader reads outputs as a different user,
+the temporary file is chmodded 0644 before the rename and `entry.txt`
+itself is chmodded 0644 after it (a `mkstemp` file starts at 0600 and a
+rename would otherwise keep that private mode); the output directory is
+kept at 0755. The output is deterministic: every run produces the same
 136 bytes.
 
 Run it the way the grader does:
@@ -55,9 +60,10 @@ Run it the way the grader does:
 python3 -P -s main.py
 ```
 
-An optional first argument overrides the output path, which is how the entry
-was verified locally: two runs compared byte for byte, both identical to the
-line above.
+An optional first argument overrides the output path. The entry was
+verified locally exactly that way — two runs into a fresh output
+directory, compared byte for byte, both identical to the line above,
+with `entry.txt` at mode 0644.
 
 ## License
 
